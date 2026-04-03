@@ -1,3 +1,6 @@
+# KETI KSPHM 데이터 챌린지 2026
+[링크](https://grey-sedum-702.notion.site/KSPHM-KIMM-2026-318320632f9e803d9346e2dd76d751c0)
+
 # TDMS Vibration Data Analysis
 
 이 프로젝트는 진동 데이터(`.tdms`) 및 운전 상태 데이터(`.csv`)를 분석하고 시각화하는 파이썬 코드들로 구성되어 있습니다.
