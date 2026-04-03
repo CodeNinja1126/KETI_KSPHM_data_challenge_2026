@@ -1,0 +1,7 @@
+nptdms
+pandas
+matplotlib
+jupyter
+scipy
+ipympl
+plotly
