@@ -93,7 +93,6 @@ data/
 ```
 KETI_KSPHM_data_challenge_2026/
 ├── main.py                          # CLI 진입점
-├── main_pipeline.ipynb              # 3-cell 노트북 wrapper
 ├── README.md
 ├── requirements.txt
 ├── modules/
