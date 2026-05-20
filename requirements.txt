@@ -1,7 +1,23 @@
-nptdms
-pandas
-matplotlib
-jupyter
-scipy
-ipympl
-plotly
+# KETI KSPHM 2026 — pinned to the environment that produced the submission
+# (val cs 0.7685 ± 0.048, honest 0.7379 ± 0.023).
+# Tested on Python 3.12 / Linux. GPU optional (CPU works for inference).
+
+# --- Core scientific stack ---
+numpy==2.4.4
+scipy==1.17.1
+pandas==3.0.3
+scikit-learn==1.8.0
+
+# --- Deep learning (CUDA / CPU build resolved by pip) ---
+torch==2.5.1
+
+# --- Domain-specific I/O & signal processing ---
+npTDMS==1.10.0
+PyWavelets==1.9.0
+
+# --- Visualization ---
+matplotlib==3.10.9
+
+# --- Optional (EDA notebooks only — uncomment if needed) ---
+# plotly>=5.0          # for notebooks/eda/fft_3d.ipynb (3D FFT waterfall)
+# jupyter>=1.0         # for running notebooks
