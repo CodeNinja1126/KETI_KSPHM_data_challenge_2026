@@ -1,44 +1,37 @@
+# Python / local environment
 .venv/
-.venv-1/
+.venv-*/
 .env
-.ipynb_checkpoints/
 __pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Local agent/runtime state
 .omc/
 .omx/
 .claude/
 
-# data
+# Challenge data
 data/
 *.tdms
 
-# generated artifacts (regenerable via notebooks/scripts)
-experiments/runs/
-results/notebooks_executed/
+# Generated artifacts and caches
+cache/
+results/
+outputs/
+output/
+reports/
+experiments/
+notebooks/
+main_pipeline.executed.ipynb
 *.csv
 *.pkl
 *.pt
 *.pth
 
-# but DO commit outputs under outputs/ (submission CSV + weights are needed by graders)
-!outputs/**/*.csv
-!outputs/**/*.pkl
-!outputs/**/*.pt
-!outputs/**/*.json
-!outputs/**/*.png
-!outputs/**/*.docx
-!outputs/**/*.pdf
-
-# local-only experiment trail (not pushed)
-experiments/
-scripts/us*.py
-scripts/train_*.py
-scripts/build_*.py
-results/summaries/
-notebooks/
-
-# rendered executed notebooks
-main_pipeline.executed.ipynb
-
-# Python bytecode
-__pycache__/
-*.pyc
+# Keep the final source path visible while ignoring local experiment scripts.
+scripts/*
+!scripts/final_submission.py
+src/*
+!src/__init__.py
+!src/final_features.py

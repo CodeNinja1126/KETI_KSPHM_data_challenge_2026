@@ -1,1 +1,1 @@
-"""Local helper package for legacy signal-processing utilities."""
+"""Utility modules for legacy helpers and the final KSPHM RUL pipeline."""
