@@ -68,8 +68,12 @@ Place the challenge data under `data/` (not tracked by git):
 
 ```text
 data/
-  Train/Train{1..4}_Vibration/*.tdms
-  Test/Test{1..6}/*.tdms
+├── Train/
+│   └── Train{1..4}_Vibration/
+│       └── *.tdms
+└── Test/
+    └── Test{1..6}/
+        └── *.tdms
 ```
 
 Generate the final submission:
@@ -95,15 +99,23 @@ python main.py run --posthoc offline_floor  # swap layer-4 post-processing
 ## Repository Structure
 
 ```text
-scripts/final_submission.py   # final submission entry point (features → HistGBM → floor40)
-src/final_features.py         # feature extraction for the final pipeline
-main.py                       # CLI for the layered modular pipeline
-modules/                      # pluggable layers: data_io / features / models / stacking / posthoc / presets
-tests/                        # config & CLI unit tests
-notebooks/eda/                # EDA notebooks (TDMS plots, 3D FFT, harmonic features)
-REPORT.md                     # full challenge report (submissions, scores, method)
-requirements.txt
-data/, results/, experiments/ # local only — ignored by git
+KETI_KSPHM_data_challenge_2026/
+├── main.py                  # CLI for the layered modular pipeline
+├── scripts/
+│   └── final_submission.py  # final submission entry point (features → HistGBM → floor40)
+├── src/
+│   └── final_features.py    # feature extraction for the final pipeline
+├── modules/                 # pluggable layers: data_io / features / models / stacking / posthoc / presets
+├── tests/                   # config & CLI unit tests
+├── notebooks/
+│   └── eda/                 # EDA notebooks (TDMS plots, 3D FFT, harmonic features)
+├── assets/                  # images used by README and REPORT
+├── reports/                 # REPORT.tex + REPORT.pdf (XeLaTeX)
+├── REPORT.md                # full challenge report (submissions, scores, method)
+├── requirements.txt
+├── data/                    # local only — ignored by git
+├── results/                 # local only — ignored by git
+└── experiments/             # local only — ignored by git
 ```
 
 ## Report
