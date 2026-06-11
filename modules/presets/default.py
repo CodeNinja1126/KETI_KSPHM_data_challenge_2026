@@ -7,6 +7,6 @@ CONFIG = {
     'base_model': 'conv1transformer',
     'features':   ['csc_primary', 'csc_aux', 'life_stage'],
     'stacker':    'huber',
-    'posthoc':    'online_floor',
+    'posthoc':    'online_floor',  # causal online_floor: deployable and robust across folds
     'output_csv_base': 'team_validation',
 }

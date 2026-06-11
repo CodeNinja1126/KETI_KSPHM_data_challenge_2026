@@ -29,6 +29,10 @@ main_pipeline.executed.ipynb
 *.pt
 *.pth
 
+# Local navigation docs that describe untracked experiment artifacts
+INDEX.md
+configs/
+
 # Keep the final source path visible while ignoring local experiment scripts.
 scripts/*
 !scripts/final_submission.py

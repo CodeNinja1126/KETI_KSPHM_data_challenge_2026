@@ -1,89 +1,118 @@
-# KETI KSPHM 2026 RUL Prediction
+# Bearing RUL Prediction — KSPHM-KIMM Machine Data Challenge 2026
 
-Final submission code for the KETI KSPHM 2026 bearing remaining-useful-life
-task. The repository is arranged so the submission can be regenerated from raw
-challenge data without committing TDMS files or generated artifacts.
+[![Challenge](https://img.shields.io/badge/KSPHM--KIMM-Data%20Challenge%202026-blue)](https://www.ksphm.org)
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-HistGBM-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org)
 
-## Final Method
+Remaining-useful-life (RUL) prediction for six test bearings from raw vibration
+TDMS signals (60 s @ 25.6 kHz, 4 channels), trained on only four run-to-failure
+bearings. The final submission combines ~900 physics-informed vibration
+features, a total-life quantile model, and a per-bearing total-life floor —
+chosen after five leaderboard submissions revealed a systematic mismatch
+between small-sample CV and the actual leaderboard.
 
-- Input: vibration TDMS files only.
-- Windowing: middle 10 seconds from each 60-second file.
-- Features: time statistics, Welch-band energy, spectral kurtosis, Hilbert
-  envelope-order peaks for bearing fault orders, MED-enhanced envelope-order
-  peaks, and self-baseline relative features from the first three files of each
-  bearing.
-- Model: `HistGradientBoostingRegressor` with quantile loss on total-life target
-  `time_sec + RUL_sec`.
-- Post-processing: per-bearing total-life estimate from the 40th percentile of
-  predicted `R0 = predicted_RUL + time_sec`, then final RUL at file 50.
-- Determinism: fixed model seed and no per-test manual constants.
+<p align="center">
+  <img src="assets/final_leaderboard.png" alt="Final leaderboard" width="720">
+</p>
+<p align="center"><i>Final leaderboard (KSPHM-KIMM Data Challenge 2026)</i></p>
 
-## Repository Files
+## Highlights
 
-```text
-scripts/final_submission.py   # single entry point for final xlsx generation
-src/final_features.py         # clean feature extraction used by the final script
-requirements.txt              # minimal runtime dependencies
-data/                         # local raw data only, ignored by git
-results/                      # generated cache/submission files, ignored by git
-```
+- **Self-baseline relative features** — every feature is also expressed
+  relative to the mean of each bearing's first three files, cancelling sensor
+  gain and mounting differences between train and test rigs.
+- **Total-life quantile target** — the model predicts total life
+  `T_fail = t + RUL` with `HistGradientBoostingRegressor` (quantile = 0.5),
+  aligning all files of a bearing to one life intercept consistent with the
+  physical RUL slope of −1 s/s.
+- **floor40 post-processing** — the per-bearing 40th percentile of predicted
+  total life becomes a single `R0`, and the submitted RUL is
+  `max(0, R0 − 29,400)`; no per-test manual constants anywhere.
+- **CV ≠ LB finding** — deep models (Conv1Transformer, PatchTST) with CV up to
+  0.90 scored only 0.28–0.31 on the leaderboard, while raising the prediction
+  scale to ~30k s lifted the LB to 0.46. The final method is selected from
+  submission evidence, not CV alone.
 
-Legacy experiment code may exist locally, but the final reproducible path is the
-two Python files above.
+## Results
 
-## Data Layout
+Five preliminary submissions (validation leaderboard, June 1–5) and the final
+submission (June 8):
 
-Place the challenge data under `data/`:
+| # | Method | Mean pred (s) | CV | Leaderboard |
+|---|--------|--------------:|-----:|------------:|
+| 1 | Conv1Transformer + CSC + Huber + online floor | 6,560 | 0.7685 | 0.2796 |
+| 2 | Conv1T (noise aug) + R0=67k prior blend | 10,483 | 0.9046 | 0.3062 |
+| 3 | PatchTST 4-fold ensemble | 26,544 | 0.4725 | 0.4467 |
+| 4 | **901 features + HistGBM total-life q0.3** | 31,265 | 0.5336 | **0.4596** |
+| 5 | env/frac + relative-RUL low-scale ensemble | 18,048 | 0.4797 | 0.4104 |
+| **Final** | **All features + HistGBM total-life q0.5 + floor40** | 32,632 | — | see leaderboard |
 
-```text
-data/
-  Train/
-    Train1_Vibration/*.tdms
-    Train2_Vibration/*.tdms
-    Train3_Vibration/*.tdms
-    Train4_Vibration/*.tdms
-  Test/
-    Test1/*.tdms
-    Test2/*.tdms
-    Test3/*.tdms
-    Test4/*.tdms
-    Test5/*.tdms
-    Test6/*.tdms
-```
+Final submitted RUL per bearing (`results/submit/FINAL_submission.xlsx`):
 
-Train RUL is derived from each run-to-failure file count using the 600 sec
-sampling interval.
+| Test1 | Test2 | Test3 | Test4 | Test5 | Test6 |
+|------:|------:|------:|------:|------:|------:|
+| 36,470 | 26,604 | 27,013 | 26,222 | 36,827 | 42,653 |
 
-## Run
+The full story — offline CV progression (0.25 → 0.90), the CV–LB mismatch
+analysis, and the final method rationale — is in **[REPORT.md](REPORT.md)**.
+
+## Reproduction
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python scripts/final_submission.py
 ```
 
-Default output:
+Place the challenge data under `data/` (not tracked by git):
 
 ```text
-results/submit/FINAL_submission.xlsx
+data/
+  Train/Train{1..4}_Vibration/*.tdms
+  Test/Test{1..6}/*.tdms
 ```
 
-Optional arguments:
+Generate the final submission:
 
 ```bash
-python scripts/final_submission.py \
-  --data-dir data \
-  --cache-dir results/submit/_candidates \
-  --output results/submit/FINAL_submission.xlsx \
-  --workers 8
+python scripts/final_submission.py
+# → results/submit/FINAL_submission.xlsx
 ```
 
-Feature extraction is the slow step. The script caches parquet matrices and
-reuses them on later runs. Use `--no-cache` to force extraction again.
+Feature extraction is the slow step; parquet matrices are cached and reused
+(`--no-cache` forces re-extraction). The output is deterministic
+(`random_state = 0`, no per-test constants).
 
-## Data And Artifact Policy
+The modular pipeline used for the deep-learning submissions is driven by
+`main.py`:
 
-Raw data, TDMS files, model caches, generated submissions, reports, and
-experiment outputs are excluded from git. Commit only source code and
-requirements needed to rerun the final pipeline.
+```bash
+python main.py --list                       # presets + per-layer components
+python main.py run                          # default preset (Conv1T + CSC + Huber + online floor)
+python main.py run --posthoc offline_floor  # swap layer-4 post-processing
+```
+
+## Repository Structure
+
+```text
+scripts/final_submission.py   # final submission entry point (features → HistGBM → floor40)
+src/final_features.py         # feature extraction for the final pipeline
+main.py                       # CLI for the layered modular pipeline
+modules/                      # pluggable layers: data_io / features / models / stacking / posthoc / presets
+tests/                        # config & CLI unit tests
+notebooks/eda/                # EDA notebooks (TDMS plots, 3D FFT, harmonic features)
+REPORT.md                     # full challenge report (submissions, scores, method)
+requirements.txt
+data/, results/, experiments/ # local only — ignored by git
+```
+
+## Report
+
+- [REPORT.md](REPORT.md) — full Korean report: challenge setup, method
+  progression, all five leaderboard submissions with scores, final method, and
+  lessons learned.
+
+## Contact
+
+Sujin Kim — KETI (Korea Electronics Technology Institute)
+GitHub: [@sujin-1013](https://github.com/sujin-1013)
