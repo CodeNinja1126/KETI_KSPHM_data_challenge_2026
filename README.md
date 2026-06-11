@@ -45,7 +45,7 @@ submission (June 8):
 | 3 | PatchTST 4-fold ensemble | 26,544 | 0.4725 | 0.4467 |
 | 4 | **901 features + HistGBM total-life q0.3** | 31,265 | 0.5336 | **0.4596** |
 | 5 | env/frac + relative-RUL low-scale ensemble | 18,048 | 0.4797 | 0.4104 |
-| **Final** | **All features + HistGBM total-life q0.5 + floor40** | 32,632 | — | see leaderboard |
+| **Final** | **All features + HistGBM total-life q0.5 + floor40** | 32,632 | — | **0.4923** (11th) |
 
 Final submitted RUL per bearing (`results/submit/FINAL_submission.xlsx`):
 
