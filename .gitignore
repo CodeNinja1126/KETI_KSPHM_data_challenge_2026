@@ -21,7 +21,6 @@ results/
 outputs/
 output/
 reports/*
-!reports/REPORT.tex
 !reports/REPORT.pdf
 experiments/
 notebooks/
@@ -34,6 +33,9 @@ main_pipeline.executed.ipynb
 # Local navigation docs that describe untracked experiment artifacts
 INDEX.md
 configs/
+
+# Report sources stay local — only the typeset PDF is published
+REPORT.md
 
 # Keep the final source path visible while ignoring local experiment scripts.
 scripts/*

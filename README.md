@@ -54,7 +54,8 @@ Final submitted RUL per bearing (`results/submit/FINAL_submission.xlsx`):
 | 36,470 | 26,604 | 27,013 | 26,222 | 36,827 | 42,653 |
 
 The full story — offline CV progression (0.25 → 0.90), the CV–LB mismatch
-analysis, and the final method rationale — is in **[REPORT.md](REPORT.md)**.
+analysis, and the final method rationale — is in
+**[reports/REPORT.pdf](reports/REPORT.pdf)**.
 
 ## Reproduction
 
@@ -110,8 +111,8 @@ KETI_KSPHM_data_challenge_2026/
 ├── notebooks/
 │   └── eda/                 # EDA notebooks (TDMS plots, 3D FFT, harmonic features)
 ├── assets/                  # images used by README and REPORT
-├── reports/                 # REPORT.tex + REPORT.pdf (XeLaTeX)
-├── REPORT.md                # full challenge report (submissions, scores, method)
+├── reports/
+│   └── REPORT.pdf           # full challenge report (submissions, scores, method)
 ├── requirements.txt
 ├── data/                    # local only — ignored by git
 ├── results/                 # local only — ignored by git
@@ -120,11 +121,9 @@ KETI_KSPHM_data_challenge_2026/
 
 ## Report
 
-- [REPORT.md](REPORT.md) — full Korean report: challenge setup, method
-  progression, all five leaderboard submissions with scores, final method, and
-  lessons learned.
-- [reports/REPORT.pdf](reports/REPORT.pdf) — the same report typeset with
-  LaTeX ([source](reports/REPORT.tex), XeLaTeX + Noto CJK KR).
+- [reports/REPORT.pdf](reports/REPORT.pdf) — full Korean report: challenge
+  setup, method progression, all five leaderboard submissions with scores,
+  final method, and conclusions (XeLaTeX + Noto CJK KR).
 
 ## Contact
 
