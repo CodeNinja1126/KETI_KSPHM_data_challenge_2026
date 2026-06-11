@@ -2,7 +2,7 @@
 % Compile: xelatex REPORT.tex  (2회 실행 — 목차/상호참조)
 \documentclass[10pt,a4paper]{article}
 
-\usepackage[margin=2.6cm]{geometry}
+\usepackage[margin=2.0cm]{geometry}
 \usepackage{fontspec}
 \usepackage{xeCJK}
 \usepackage{booktabs}
@@ -21,11 +21,11 @@
 \xeCJKsetup{CJKspace=true}
 
 % ---------- Spacing ----------
-\linespread{1.45}
+\linespread{1.25}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{8pt}
-\setlist{itemsep=4pt,topsep=6pt}
-\renewcommand{\arraystretch}{1.45}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=2pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.25}
 
 % ---------- Colors / headings ----------
 \definecolor{accent}{HTML}{1A4E8A}
@@ -35,8 +35,8 @@
   {\sffamily\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
 \titleformat{\subsection}
   {\sffamily\large\bfseries}{\thesubsection}{0.8em}{}
-\titlespacing*{\section}{0pt}{2.0em}{1.0em}
-\titlespacing*{\subsection}{0pt}{1.4em}{0.6em}
+\titlespacing*{\section}{0pt}{1.2em}{0.5em}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.3em}
 
 \newcommand{\code}[1]{\texttt{#1}}
 
@@ -44,13 +44,13 @@
 
 % ================= Title =================
 \begin{center}
-  {\sffamily\bfseries\LARGE KSPHM-KIMM 기계 데이터 챌린지 2026}\\[8pt]
-  {\sffamily\bfseries\Large 베어링 잔여수명(RUL) 예측 최종 리포트}\\[16pt]
-  {\large Sujin Kim, KETI (한국전자기술연구원)}\\[5pt]
+  {\sffamily\bfseries\LARGE KSPHM-KIMM 기계 데이터 챌린지 2026}\\[5pt]
+  {\sffamily\bfseries\Large 베어링 잔여수명(RUL) 예측 최종 리포트}\\[9pt]
+  Sujin Kim, KETI (한국전자기술연구원)\\[3pt]
   {\color{gray}2026년 6월}
 \end{center}
 
-\vspace{6pt}
+\vspace{2pt}
 \begin{center}
 \colorbox{lightgray}{\parbox{0.92\textwidth}{\centering\vspace{6pt}
   \textbf{최종 제출 방법} \quad 물리 기반 진동 피처 약 900개, HistGBM 총수명 분위수(q0.5) 모델, floor40 후처리\\[3pt]
