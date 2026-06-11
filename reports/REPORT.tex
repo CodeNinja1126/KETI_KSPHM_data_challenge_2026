@@ -73,7 +73,7 @@
 입력 & 베어링당 진동 TDMS 파일 (60초 @ 25.6 kHz, 4채널), 파일 간격 600초 \\
 Train & Run-to-failure 베어링 4개 (각 89$\sim$137 파일, 총수명 약 53k$\sim$82k초) \\
 Test & 베어링 6개, 각각 첫 50파일만 제공 (마지막 관측 시점 $t = 29{,}400$초) \\
-채점식 & 베어링별 challenge score 평균. 과대예측 20초 half-life, 과소예측 50초 half-life로 과대예측에 더 가혹하다 \\
+채점식 & 베어링별 challenge score 평균. 백분율 오차 기준으로 과대예측은 20\%, 과소예측은 50\%마다 점수가 절반이 되어 과대예측에 더 가혹하다 \\
 제출 일정 & 예비 제출 6/1$\sim$6/5 (Validation Set, 리더보드 공개), 최종 제출 6/8 (xlsx, 코드, 보고서) \\
 \bottomrule
 \end{tabular}
@@ -105,7 +105,7 @@ RUL을 직접 회귀하는 대신 총수명을 타깃으로 정식화했다.
 
 \subsection{비대칭 채점식과 손실 설계}
 
-채점식은 과대예측(half-life 20초)에 과소예측(half-life 50초)보다 가혹하다. 이를 방법 수준에서 반영하기 위해 두 가지 장치를 두었다.
+채점식은 백분율 오차 기준으로 과대예측(half-life 20\%)에 과소예측(half-life 50\%)보다 가혹하다. 이를 방법 수준에서 반영하기 위해 두 가지 장치를 두었다.
 
 \begin{itemize}
   \item 딥러닝 모델에는 비대칭 SmoothL1 loss를 적용해 과대예측 방향의 기울기를 키웠다.
@@ -132,10 +132,10 @@ RUL을 직접 회귀하는 대신 총수명을 타깃으로 정식화했다.
 \toprule
 피처군 & 내용 & 의도 \\
 \midrule
-시간영역 통계 & rms, peak, p2p, kurtosis, crest factor 등 & 전반적 에너지와 충격성의 증가 \\
-주파수영역 & Welch band energy, spectral centroid, spectral entropy & 에너지의 대역 이동과 스펙트럼 구조 변화 \\
+Time-domain 통계 & rms, peak, p2p, kurtosis, crest factor 등 & 전반적 에너지와 충격성의 증가 \\
+Frequency-domain & Welch band energy, spectral centroid, spectral entropy & 에너지의 대역 이동과 스펙트럼 구조 변화 \\
 Spectral kurtosis & 대역별 SK & 충격 성분이 집중되는 공진 대역 탐지 \\
-Hilbert 포락 차수 분석 & BPFO, BPFI, BSF, Cage 차수와 하모닉, 사이드밴드의 peak와 SNR & 결함 종류별 특성 주파수의 변조 성분 \\
+Hilbert envelope order 분석 & BPFO, BPFI, BSF, Cage 차수와 하모닉, 사이드밴드의 peak와 SNR & 결함 종류별 특성 주파수의 변조 성분 \\
 MED 기반 충격성 & Minimum Entropy Deconvolution 후 충격 지표 & 전달 경로에 묻힌 결함 충격열 복원 \\
 \bottomrule
 \end{tabular}
@@ -159,7 +159,7 @@ MED 기반 충격성 & Minimum Entropy Deconvolution 후 충격 지표 & 전달 
 \subsection{딥러닝 계열}
 
 \begin{itemize}
-  \item \textbf{Conv1Transformer}: 16배 downsample한 신호를 Conv1d patch embedding으로 토큰화해 3-layer Transformer에 입력한다. noise augmentation과 비대칭 SmoothL1 loss를 적용했다.
+  \item \textbf{Conv1Transformer}: 16배 downsample한 신호를 Conv1d patch embedding으로 토큰화해 2-layer Transformer encoder에 입력한다. noise augmentation과 비대칭 SmoothL1 loss를 적용했다.
   \item \textbf{PatchTST}: 패치 기반 시계열 Transformer의 4-fold 앙상블.
 \end{itemize}
 
@@ -174,7 +174,7 @@ MED 기반 충격성 & Minimum Entropy Deconvolution 후 충격 지표 & 전달 
 최종 모델은 \code{HistGradientBoostingRegressor}에 분위수 손실을 적용한 총수명 회귀다.
 
 \begin{itemize}
-  \item 손실 \code{quantile = 0.5}, \code{random\_state = 0}
+  \item 손실 \code{quantile = 0.5}, 하이퍼파라미터 \code{max\_iter=250}, \code{learning\_rate=0.06}, \code{max\_depth=3}, \code{min\_samples\_leaf=8}, \code{random\_state=0}
   \item 입력은 3절의 전체 피처, 타깃은 $T_{\mathrm{fail}}$
   \item 분위수 $q$가 예측 보수성을 직접 제어하므로, 비대칭 채점식 아래에서 스케일 보정과 자연스럽게 결합된다
 \end{itemize}
@@ -193,7 +193,7 @@ MED 기반 충격성 & Minimum Entropy Deconvolution 후 충격 지표 & 전달 
 \subsection{floor40 (최종 제출 후처리)}
 
 \begin{enumerate}
-  \item 파일별 예측 총수명 $T_{\mathrm{pred}}$를 계산한다.
+  \item 파일별 예측 RUL을 600초 하한으로 절단한 뒤($\mathrm{RUL} = \max(600,\, \hat{T}_{\mathrm{fail}} - t)$), $T_{\mathrm{pred}} = \mathrm{RUL} + t$로 총수명을 재구성한다.
   \item 같은 Test 베어링의 $T_{\mathrm{pred}}$ 분포에서 \textbf{40백분위} 값을 $R_0$로 채택한다.
   \item 제출 RUL은 $\max(0,\, R_0 - 29{,}400)$으로 계산한다.
 \end{enumerate}

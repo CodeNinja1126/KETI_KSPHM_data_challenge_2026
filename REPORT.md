@@ -15,7 +15,7 @@
 | 입력 | 베어링당 진동 TDMS 파일 (60초 @ 25.6 kHz, 4채널), 파일 간격 600초 |
 | Train | Run-to-failure 베어링 4개 (각 89~137 파일, 총수명 약 53k~82k초) |
 | Test | 베어링 6개, 각각 첫 50파일만 제공 (마지막 관측 시점 `t = 29,400초`) |
-| 채점식 | 베어링별 challenge score 평균. 과대예측 20초 half-life, 과소예측 50초 half-life로 과대예측에 더 가혹하다 |
+| 채점식 | 베어링별 challenge score 평균. 백분율 오차 기준으로 과대예측은 20%, 과소예측은 50%마다 점수가 절반이 되어 과대예측에 더 가혹하다 |
 | 제출 일정 | 예비 제출 6/1~6/5 (Validation Set, 리더보드 공개), 최종 제출 6/8 (xlsx, 코드, 보고서) |
 
 이 문제의 방법론적 난점은 세 가지다.
@@ -41,7 +41,7 @@ RUL을 직접 회귀하는 대신 총수명을 타깃으로 정식화했다.
 
 ### 2.2 비대칭 채점식과 손실 설계
 
-채점식은 과대예측(half-life 20초)에 과소예측(half-life 50초)보다 가혹하다. 이를 방법 수준에서 반영하기 위해 두 가지 장치를 두었다.
+채점식은 백분율 오차 기준으로 과대예측(half-life 20%)에 과소예측(half-life 50%)보다 가혹하다. 이를 방법 수준에서 반영하기 위해 두 가지 장치를 두었다.
 
 - 딥러닝 모델에는 비대칭 SmoothL1 loss를 적용해 과대예측 방향의 기울기를 키웠다.
 - 트리 모델에는 분위수 손실(quantile loss)을 적용해, 분위수 q를 예측 분포상의 보수성 조절 손잡이로 사용했다.
@@ -62,10 +62,10 @@ RUL을 직접 회귀하는 대신 총수명을 타깃으로 정식화했다.
 
 | 피처군 | 내용 | 의도 |
 | --- | --- | --- |
-| 시간영역 통계 | rms, peak, p2p, kurtosis, crest factor 등 | 전반적 에너지와 충격성의 증가 |
-| 주파수영역 | Welch band energy, spectral centroid, spectral entropy | 에너지의 대역 이동과 스펙트럼 구조 변화 |
+| Time-domain 통계 | rms, peak, p2p, kurtosis, crest factor 등 | 전반적 에너지와 충격성의 증가 |
+| Frequency-domain | Welch band energy, spectral centroid, spectral entropy | 에너지의 대역 이동과 스펙트럼 구조 변화 |
 | Spectral kurtosis | 대역별 SK | 충격 성분이 집중되는 공진 대역 탐지 |
-| Hilbert 포락 차수 분석 | BPFO, BPFI, BSF, Cage 차수와 하모닉, 사이드밴드의 peak와 SNR | 결함 종류별 특성 주파수의 변조 성분 |
+| Hilbert envelope order 분석 | BPFO, BPFI, BSF, Cage 차수와 하모닉, 사이드밴드의 peak와 SNR | 결함 종류별 특성 주파수의 변조 성분 |
 | MED 기반 충격성 | Minimum Entropy Deconvolution 후 충격 지표 | 전달 경로에 묻힌 결함 충격열 복원 |
 
 여기에 cyclostationary 분석(CSC) 계열 피처를 별도로 개발했다. Antoni Fast Spectral Coherence, Spectral Kurtosis, kurtogram으로 결함 변조 신호를 추출하며, 채널 ablation 결과 ch2와 ch3 조합이 최적이었고 ch1은 노이즈로 오히려 성능을 떨어뜨렸다. 1.5~3.5 kHz envelope 대역이 주요 결함 공진 대역으로 확인되었다.
@@ -86,7 +86,7 @@ RUL을 직접 회귀하는 대신 총수명을 타깃으로 정식화했다.
 
 ### 4.1 딥러닝 계열
 
-- **Conv1Transformer**: 16배 downsample한 신호를 Conv1d patch embedding으로 토큰화해 3-layer Transformer에 입력한다. noise augmentation과 비대칭 SmoothL1 loss를 적용했다.
+- **Conv1Transformer**: 16배 downsample한 신호를 Conv1d patch embedding으로 토큰화해 2-layer Transformer encoder에 입력한다. noise augmentation과 비대칭 SmoothL1 loss를 적용했다.
 - **PatchTST**: 패치 기반 시계열 Transformer의 4-fold 앙상블.
 
 두 모델 모두 오프라인 CV에서는 강했지만, 4개 베어링 데이터에서 표현력이 과잉이어서 베어링 개체 특성에 과적합하는 경향이 검증 과정에서 드러났다.
@@ -99,7 +99,7 @@ RUL을 직접 회귀하는 대신 총수명을 타깃으로 정식화했다.
 
 최종 모델은 `HistGradientBoostingRegressor`에 분위수 손실을 적용한 총수명 회귀다.
 
-- 손실 `quantile = 0.5`, `random_state = 0`
+- 손실 `quantile = 0.5`, 하이퍼파라미터 `max_iter=250`, `learning_rate=0.06`, `max_depth=3`, `min_samples_leaf=8`, `random_state=0`
 - 입력은 3절의 전체 피처, 타깃은 `T_fail`
 - 분위수 q가 예측 보수성을 직접 제어하므로, 비대칭 채점식 아래에서 스케일 보정과 자연스럽게 결합된다
 
@@ -117,7 +117,7 @@ RUL을 직접 회귀하는 대신 총수명을 타깃으로 정식화했다.
 
 ### 5.2 floor40 (최종 제출 후처리)
 
-1. 파일별 예측 총수명 `T_pred`를 계산한다.
+1. 파일별 예측 RUL을 600초 하한으로 절단한 뒤(`RUL = max(600, 예측 총수명 − t)`), `T_pred = RUL + t`로 총수명을 재구성한다.
 2. 같은 Test 베어링의 `T_pred` 분포에서 **40백분위** 값을 `R0`로 채택한다.
 3. 제출 RUL은 `max(0, R0 − 29,400)`으로 계산한다.
 
