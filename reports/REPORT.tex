@@ -1,0 +1,272 @@
+% KSPHM-KIMM 기계 데이터 챌린지 2026 — 베어링 RUL 예측 최종 리포트
+% Compile: xelatex REPORT.tex  (2회 실행 — 목차/상호참조)
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Fonts ----------
+% Latin: fontspec 기본값(Latin Modern) 사용
+\setCJKmainfont[BoldFont={Noto Serif CJK KR Bold}]{Noto Serif CJK KR}
+\setCJKsansfont[BoldFont={Noto Sans CJK KR Bold}]{Noto Sans CJK KR}
+\setCJKmonofont{Noto Sans Mono CJK KR}
+\xeCJKsetup{CJKspace=true}
+
+% ---------- Colors / headings ----------
+\definecolor{accent}{HTML}{1A4E8A}
+\definecolor{lightgray}{HTML}{F2F4F7}
+
+\titleformat{\section}
+  {\sffamily\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\sffamily\large\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.8em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.25}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+% ================= Title =================
+\begin{center}
+  {\sffamily\bfseries\LARGE KSPHM-KIMM 기계 데이터 챌린지 2026}\\[6pt]
+  {\sffamily\bfseries\Large 베어링 잔여수명(RUL) 예측 최종 리포트}\\[14pt]
+  {\large Sujin Kim \,·\, KETI (한국전자기술연구원)}\\[4pt]
+  {\color{gray}2026년 6월}
+\end{center}
+
+\vspace{4pt}
+\begin{center}
+\colorbox{lightgray}{\parbox{0.92\textwidth}{\centering\vspace{4pt}
+  \textbf{최종 제출} \quad \code{all features → HistGBM total-life quantile q0.5 → floor40}\\[2pt]
+  \textbf{예비 제출 최고 LB} \quad 0.4596 (제출 4, HistGBM total-life q0.3)
+\vspace{4pt}}}
+\end{center}
+
+% ================= 1 =================
+\section{챌린지 개요}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{2.6cm}p{12.4cm}}
+\toprule
+항목 & 내용 \\
+\midrule
+주관 & 한국PHM학회, 한국기계연구원 (운영: 아주대학교) \\
+과제 & Test1$\sim$Test6 베어링 6개의 잔여수명(RUL, 초) 예측 \\
+입력 & 베어링당 진동 TDMS 파일 (60초 @ 25.6 kHz, 4채널), 파일 간격 600초 \\
+Train & Run-to-failure 베어링 4개 (각 89$\sim$137 파일, 총수명 약 53k$\sim$82k초) \\
+Test & 베어링 6개 $\times$ 첫 50파일만 제공 (마지막 관측 시점 $t = 29{,}400$초) \\
+채점식 & 베어링별 challenge score 평균. 과대예측 20s half-life, 과소예측 50s half-life — \textbf{과대예측이 더 가혹} \\
+제출 일정 & 예비 제출 6/1$\sim$6/5 (Validation Set, 리더보드 공개) $\rightarrow$ 최종 제출 6/8 (xlsx + 코드 + 보고서) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+핵심 제약:
+\begin{itemize}
+  \item Train run-to-failure 베어링이 4개뿐이라 leave-one-bearing-out CV의 분산이 크다.
+  \item Test 첫 50파일은 대부분 pre-knee 구간이라 열화 신호가 약하다.
+  \item 제출 코드는 public LB 점수, 역산 라벨, Test별 수동 상수를 사용하지 않아야 한다.
+\end{itemize}
+
+% ================= 2 =================
+\section{접근법 개발 과정 (오프라인 CV 단계별 개선)}
+
+예비 제출 이전, 4-fold leave-one-bearing-out \textbf{honest online CV} 기준으로 방법을 단계적으로 쌓아 올렸다.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{clrr}
+\toprule
+\# & 추가한 방법 & val cs (4-fold) & $\Delta$ \\
+\midrule
+0 & Trivial floor (전부 RUL=0) & 0.2500 & — \\
+1 & RF baseline (4-ch RMS + RPM + Torque) & 0.3977 & +0.148 \\
+2 & \textbf{Conv1Transformer} (K1, noise aug + asymmetric loss) & 0.5845 & +0.187 \\
+3 & + Online floor posthoc (인과적 R0 추정 + slope=$-1$) & 0.6257 & +0.041 \\
+4 & + Ridge stacking on life-stage $t_1 = t/t_{\max}$ & 0.7431 & +0.117 \\
+5 & + \textbf{Cyclostationary(CSC) 피처} ch2+ch3 & 0.8285 & +0.088 \\
+6 & + Huber regressor ($\varepsilon$=1.15, outlier-robust) & 0.8400 & +0.012 \\
+7 & + GPU multi-Nw STFT 피처 (Nw=384, ch3, CMS+SK) & 0.8592 & +0.019 \\
+8 & + Test-time R0 prior blend (R0=67k, blend\_n=9) & \textbf{0.9046} & +0.045 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+방법별 요점:
+\begin{itemize}
+  \item \textbf{Conv1Transformer (K1)}: 16$\times$ downsample 신호 $\rightarrow$ Conv1d patch embed $\rightarrow$ 3-layer Transformer. 비대칭 SmoothL1 loss로 채점식의 과대예측 패널티에 대응.
+  \item \textbf{Online floor}: 시점 $k$까지의 누적 예측으로 총수명 $R_0$를 median 추정하고 $\mathrm{RUL} = \max(0,\, R_0 - t)$로 변환. 인과적(causal)이라 누수 없음.
+  \item \textbf{CSC 피처}: 베어링 결함의 cyclostationary 변조 신호 (Antoni Fast Spectral Coherence, Spectral Kurtosis, kurtogram). 채널 ablation 결과 ch2+ch3 조합이 최적, ch1은 노이즈로 오히려 악화. 1.5--3.5 kHz envelope 대역이 주요 결함 공진으로 확인.
+  \item \textbf{GPU 가속}: PyTorch batched 피처 추출(numpy 대비 100$\times$) + batched IRLS Huber(1000$\times$)로 49K config 메가 그리드 탐색을 4분에 수행.
+  \item \textbf{Nested CV 검증}: outer-fold HP-freeze 기준 0.7304 $\pm$ 0.153 — naive CV 대비 \textbf{+0.17의 HP 선택 편향}을 정량화. 실제 test 기대치는 0.77$\sim$0.85로 추정했다.
+\end{itemize}
+
+% ================= 3 =================
+\section{예비 제출 5회 — CV vs 실제 리더보드}
+
+예비 제출 기간(6/1$\sim$6/5)에 5회 제출했고, \textbf{CV와 실제 LB가 일치하지 않는다}는 사실이 가장 중요한 발견이었다.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{clrrr}
+\toprule
+제출 & 주요 방법 & 평균 예측 (초) & CV & 실제 LB \\
+\midrule
+1 & Conv1Transformer + CSC + Huber + online\_floor & 6{,}560 & 0.7685 & 0.2796 \\
+2 & Conv1T noise + R0=67k prior blend & 10{,}483 & 0.9046 & 0.3062 \\
+3 & PatchTST 4-fold ensemble & 26{,}544 & 0.4725 & 0.4467 \\
+4 & \textbf{901피처 + HistGBM total-life q0.3} & 31{,}265 & 0.5336 & \textbf{0.4596} \\
+5 & env/frac + rel/rul 저예측 앙상블 & 18{,}048 & 0.4797 & 0.4104 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{CV--LB 불일치}
+
+제출 1$\sim$2는 CV가 0.77$\sim$0.90으로 높았지만 LB는 0.28$\sim$0.31에 그쳤다. 반대로 제출 3$\sim$4는 CV는 낮았지만 LB가 0.45 수준까지 상승했다. Train 4개 베어링 기반 CV만으로는 Test 성능을 신뢰할 수 없었다. 원인은 소표본 분산, 모델 과적합, 피처 스케일 차이, Test 분포 특성이 함께 작용한 것으로 해석했다.
+
+\subsection{예측 스케일의 중요성}
+
+평균 예측이 너무 낮으면 LB가 크게 하락했다. 제출 4(평균 31,265초)가 최고 LB 0.4596을 기록한 반면, 더 보수적으로 낮춘 제출 5(평균 18,048초)는 0.4104로 떨어졌다. ``과대예측이 더 가혹하므로 무조건 낮게 예측하면 안전하다''는 가정은 실제 Test에서 성립하지 않았다 — Test 실제 RUL이 높은 영역에 있으면 과소예측 감쇠도 누적되어 점수가 낮아진다.
+
+% ================= 4 =================
+\section{최종 제출 방법 (6/8)}
+
+예비 제출의 증거(스케일 30k 근방 + total-life 타깃이 최고 LB)를 반영해, 최종 제출은 \code{all features → HistGBM total-life quantile q0.5 → floor40} 으로 확정했다.
+
+\subsection{전처리와 피처 (약 900개)}
+
+\begin{itemize}
+  \item 각 파일의 \textbf{중앙 10초} 구간 사용.
+  \item 4채널 진동에서 시간영역(rms, peak, p2p, kurtosis, crest factor 등), 주파수영역(Welch band energy, spectral centroid/entropy), spectral kurtosis, \textbf{Hilbert 포락-차수}(BPFO/BPFI/BSF/Cage 차수 + 하모닉·사이드밴드 peak/SNR), \textbf{MED 기반 충격성} 피처 추출.
+  \item 각 베어링의 \textbf{첫 3파일 평균을 자기-baseline}으로 삼은 상대화 피처 — 센서 gain·장착 상태·절대 진폭 차이를 줄여 OOD 일반화에 유리.
+\end{itemize}
+
+\subsection{모델}
+
+\begin{itemize}
+  \item \code{HistGradientBoostingRegressor}, 손실 \code{quantile = 0.5}, \code{random\_state = 0}
+  \item 타깃: 총수명 $T_{\mathrm{fail}} = t + \mathrm{RUL}$ — 같은 베어링의 여러 파일을 하나의 수명 intercept 문제로 정렬 (RUL slope $= -1$ 물리 제약과 정합)
+  \item 예측 변환: $\mathrm{RUL} = \hat{T}_{\mathrm{fail}} - t$
+\end{itemize}
+
+\subsection{후처리 (floor40)}
+
+\begin{enumerate}
+  \item 파일별 예측 총수명 $T_{\mathrm{pred}}$ 계산
+  \item 같은 Test 베어링의 $T_{\mathrm{pred}}$ 분포에서 \textbf{40백분위}를 $R_0$로 채택
+  \item 제출 RUL $= \max(0,\, R_0 - 29{,}400)$
+\end{enumerate}
+
+전역 파라미터(\code{q=0.5}, \code{floor40}, \code{random\_state=0})는 모든 Test에 동일 적용 — Test별 수동 상수 없음.
+
+\subsection{최종 제출값}
+
+\code{python scripts/final\_submission.py} $\rightarrow$ \code{results/submit/FINAL\_submission.xlsx} read-back 기준:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrlr}
+\toprule
+Test & RUL\_Score (초) & Test & RUL\_Score (초) \\
+\midrule
+Test1 & 36{,}470 & Test4 & 26{,}222 \\
+Test2 & 26{,}604 & Test5 & 36{,}827 \\
+Test3 & 27{,}013 & Test6 & 42{,}653 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+평균 예측 약 32,632초.
+
+% ================= 5 =================
+\section{재현 방법}
+
+\begin{verbatim}
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# 최종 제출 재현 (data/ 아래 raw TDMS 필요)
+python scripts/final_submission.py
+# -> results/submit/FINAL_submission.xlsx
+\end{verbatim}
+
+예비 제출 1(Conv1Transformer + CSC + Huber + online\_floor) 계열은 모듈형 파이프라인으로 재현한다:
+
+\begin{verbatim}
+python main.py --list          # 프리셋 + 레이어별 컴포넌트 목록
+python main.py run             # default 프리셋 (val cs 0.7685 ± 0.048)
+python main.py run --posthoc offline_floor
+\end{verbatim}
+
+코드에는 Test별 수동 상수, LB 역산 라벨, 외부 평가 산출물이 없다. 최종 숫자는 train RUL, raw train/test 신호, 고정된 모델 파라미터와 후처리 규칙만으로 재생성된다.
+
+% ================= 6 =================
+\section{최종 리더보드}
+
+최종 결과 발표 후 업데이트.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+항목 & 값 \\
+\midrule
+최종 순위 & TBD \\
+최종 점수 & TBD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\IfFileExists{../assets/final_leaderboard.png}{%
+\begin{center}
+  \includegraphics[width=0.85\textwidth]{../assets/final_leaderboard.png}
+\end{center}
+}{}
+
+% ================= 7 =================
+\section{교훈 및 한계}
+
+\textbf{교훈}
+\begin{enumerate}
+  \item \textbf{소표본 CV는 모델 선택 기준으로 불충분} — 4개 베어링 CV 0.90이 LB 0.31로 붕괴. nested CV로 측정한 HP 선택 편향(+0.17)이 실제로 나타났다.
+  \item \textbf{채점식의 비대칭성 $\neq$ 저예측이 안전} — Test 실제 RUL 분포가 높으면 과소예측 감쇠가 지배한다. 예측 스케일을 리더보드 증거로 보정하는 것이 결정적이었다.
+  \item \textbf{물리 제약 기반 구조가 강건} — total-life 타깃(slope=$-1$ 정렬)과 자기-baseline 상대화는 CV·LB 양쪽에서 일관되게 유효했다.
+  \item \textbf{딥러닝은 4-bearing 데이터에서 과적합} — Conv1T/PatchTST 모두 CV 대비 LB가 크게 낮았고, 트리 기반 + 물리 후처리가 최종 선택이 되었다.
+\end{enumerate}
+
+\textbf{한계}
+\begin{itemize}
+  \item Train 베어링이 4개뿐이라 Test 베어링별 수명 순위는 강하게 식별되지 않는다.
+  \item Test 첫 50파일은 pre-knee 구간이라 열화 추세 피처가 약하다.
+  \item 추가 원천 정보 없이 특정 점수 이상을 보장할 수 없다.
+\end{itemize}
+
+\vspace{1.2em}
+\begin{center}
+\color{gray}\small
+Repository: \url{https://github.com/CodeNinja1126/KETI_KSPHM_data_challenge_2026}
+\end{center}
+
+\end{document}

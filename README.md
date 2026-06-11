@@ -111,6 +111,8 @@ data/, results/, experiments/ # local only — ignored by git
 - [REPORT.md](REPORT.md) — full Korean report: challenge setup, method
   progression, all five leaderboard submissions with scores, final method, and
   lessons learned.
+- [reports/REPORT.pdf](reports/REPORT.pdf) — the same report typeset with
+  LaTeX ([source](reports/REPORT.tex), XeLaTeX + Noto CJK KR).
 
 ## Contact
 

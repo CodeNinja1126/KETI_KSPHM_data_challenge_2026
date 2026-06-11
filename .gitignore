@@ -20,7 +20,9 @@ cache/
 results/
 outputs/
 output/
-reports/
+reports/*
+!reports/REPORT.tex
+!reports/REPORT.pdf
 experiments/
 notebooks/
 main_pipeline.executed.ipynb
