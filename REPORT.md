@@ -2,7 +2,7 @@
 
 > **최종 제출 방법**: 물리 기반 진동 피처 약 900개, HistGBM 총수명 분위수(q0.5) 모델, floor40 후처리
 > **예비 제출 최고 LB**: **0.4596** (제출 4, HistGBM total-life q0.3)
-> **최종 리더보드**: 발표 후 [아래 표](#9-최종-리더보드)와 `assets/final_leaderboard.png`에 기록
+> **최종 리더보드**: [9절](#9-최종-리더보드) 참조
 
 ---
 
@@ -95,7 +95,42 @@ RUL을 직접 회귀하는 대신 총수명을 타깃으로 정식화했다.
 
 수명 단계 변수 `t1 = t/t_max` 위에서의 Ridge stacking과 outlier에 강한 Huber 회귀(ε=1.15)를 결합해, 1차 모델의 예측을 보정하는 얕은 스태킹을 구성했다.
 
-### 4.3 트리 기반 분위수 회귀 (최종 선택)
+### 4.3 오프라인 CV 최고 구성 파이프라인
+
+위 두 계열을 결합해 오프라인 CV에서 최고 성능(val cs 0.8592 ± 0.018, test-time prior blend 포함 시 0.9046)을 기록한 구성은 다음과 같다. 이 파이프라인이 예비 제출 1의 기반이었고, 7.2절의 외부 검증 결과에 따라 최종 제출에는 채택되지 않았다.
+
+```
+Input vibration TDMS (25.6 kHz, 4 channels, 60s)
+  ↓
+  Middle 10s window
+  ↓
+┌── K1_floor Conv1Transformer (pre-trained, 4-fold) ──→ pred_RUL_sec
+│                                                          │
+├── numpy CSC features (ch2 + ch3, Nw=512)                 │
+│   • CMS (10): Antoni Fast Spectral Coherence             │
+│   • SK aggregates (4): Spectral Kurtosis               ──┤
+│   • Kurtogram (30): 6 bands × {bp/env kurt, peak amp}    │
+│                                                          │
+├── GPU CSC features (ch3 only, Nw=384)                    │
+│   • CMS (10) + SK (4) = 14 dim                         ──┤
+│                                                          │
+├── Life-stage feature: t1 = t/t_max ──────────────────────┤
+│                                                          ↓
+└────────── 103-dim feature vector ─────→ Huber Regressor (ε=1.15, α=0.001)
+                                              │
+                                              ↓
+                                         residual prediction
+                                              │
+                                  K1_pred + 0.65 × residual
+                                              │
+                                              ↓
+                                  Online floor posthoc (margin=600)
+                                              │
+                                              ↓
+                                     Final RUL prediction
+```
+
+### 4.4 트리 기반 분위수 회귀 (최종 선택)
 
 최종 모델은 `HistGradientBoostingRegressor`에 분위수 손실을 적용한 총수명 회귀다.
 
@@ -178,6 +213,8 @@ RUL을 직접 회귀하는 대신 총수명을 타깃으로 정식화했다.
 
 제출 1~2는 CV가 0.77~0.90으로 높았지만 LB는 0.28~0.31에 그쳤고, 반대로 제출 3~4는 CV가 낮았지만 LB는 0.45 수준이었다. 6.2절에서 정량화한 선택 편향에 더해, 소표본 분산과 Test 분포 특성이 함께 작용한 결과로 해석했다. 모델 계열 기준으로는 딥러닝 계열이 CV 대비 LB에서 크게 하락했고, 트리 기반 총수명 모델이 가장 잘 일반화되었다.
 
+최종 리더보드 결과는 [9절](#9-최종-리더보드)에 정리했다.
+
 ### 7.3 예측 스케일
 
 평균 예측이 너무 낮으면 LB가 크게 하락했다. 제출 4(평균 31,265초)가 최고 LB를 기록한 반면, 더 보수적으로 낮춘 제출 5(평균 18,048초)는 0.4104로 떨어졌다. 2.2절의 설계 의도대로, 예측 스케일은 채점식의 비대칭만으로 결정할 수 없고 외부 검증으로 보정해야 함이 확인되었다.
@@ -225,12 +262,7 @@ python main.py run --posthoc offline_floor
 
 ## 9. 최종 리더보드
 
-> 최종 결과 발표 후 업데이트.
-
-| 항목 | 값 |
-| --- | --- |
-| 최종 순위 | TBD |
-| 최종 점수 | TBD |
+최종 리더보드는 다음과 같다. 합계 점수는 예측정확도에 기법 선정의 창의성(10%)과 알고리즘의 합리성(10%) 정성 평가를 합산해 산정되었다.
 
 ![Final leaderboard](assets/final_leaderboard.png)
 

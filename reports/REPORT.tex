@@ -169,6 +169,43 @@ MED 기반 충격성 & Minimum Entropy Deconvolution 후 충격 지표 & 전달 
 
 수명 단계 변수 $t_1 = t/t_{\max}$ 위에서의 Ridge stacking과 outlier에 강한 Huber 회귀($\varepsilon$=1.15)를 결합해, 1차 모델의 예측을 보정하는 얕은 스태킹을 구성했다.
 
+\subsection{오프라인 CV 최고 구성 파이프라인}
+
+위 두 계열을 결합해 오프라인 CV에서 최고 성능(val cs 0.8592 $\pm$ 0.018, test-time prior blend 포함 시 0.9046)을 기록한 구성은 다음과 같다. 이 파이프라인이 예비 제출 1의 기반이었고, 7.2절의 외부 검증 결과에 따라 최종 제출에는 채택되지 않았다.
+
+{\small
+\begin{verbatim}
+Input vibration TDMS (25.6 kHz, 4 channels, 60s)
+  |
+  Middle 10s window
+  |
+  +-- K1_floor Conv1Transformer (pre-trained, 4-fold) --> pred_RUL_sec
+  |                                                          |
+  +-- numpy CSC features (ch2 + ch3, Nw=512)                 |
+  |     CMS (10): Antoni Fast Spectral Coherence             |
+  |     SK aggregates (4): Spectral Kurtosis                 |
+  |     Kurtogram (30): 6 bands x {bp/env kurt, peak amp}    |
+  |                                                          |
+  +-- GPU CSC features (ch3 only, Nw=384)                    |
+  |     CMS (10) + SK (4) = 14 dim                           |
+  |                                                          |
+  +-- Life-stage feature: t1 = t/t_max                       |
+  |                                                          v
+  +-- 103-dim feature vector --> Huber Regressor (eps=1.15, alpha=0.001)
+                                     |
+                                     v
+                             residual prediction
+                                     |
+                          K1_pred + 0.65 x residual
+                                     |
+                                     v
+                       Online floor posthoc (margin=600)
+                                     |
+                                     v
+                           Final RUL prediction
+\end{verbatim}
+}
+
 \subsection{트리 기반 분위수 회귀 (최종 선택)}
 
 최종 모델은 \code{HistGradientBoostingRegressor}에 분위수 손실을 적용한 총수명 회귀다.
@@ -321,26 +358,11 @@ python main.py run --posthoc offline_floor
 % ================= 9 =================
 \section{최종 리더보드}
 
-최종 결과 발표 후 업데이트.
+최종 리더보드는 다음과 같다. 합계 점수는 예측정확도에 기법 선정의 창의성(10\%)과 알고리즘의 합리성(10\%) 정성 평가를 합산해 산정되었다.
 
-\begin{table}[h]
-\centering
-\small
-\begin{tabular}{ll}
-\toprule
-항목 & 값 \\
-\midrule
-최종 순위 & TBD \\
-최종 점수 & TBD \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\IfFileExists{../assets/final_leaderboard.png}{%
 \begin{center}
-  \includegraphics[width=0.85\textwidth]{../assets/final_leaderboard.png}
+  \includegraphics[width=0.95\textwidth]{../assets/final_leaderboard.png}
 \end{center}
-}{}
 
 % ================= 10 =================
 \section{결론}
