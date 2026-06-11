@@ -14,7 +14,7 @@ between small-sample CV and the actual leaderboard.
 <p align="center">
   <img src="assets/final_leaderboard.png" alt="Final leaderboard" width="720">
 </p>
-<p align="center"><i>Final leaderboard (KSPHM-KIMM Data Challenge 2026)</i></p>
+<p align="center"><i>Final leaderboard (KSPHM-KIMM Data Challenge 2026) — team 설비의속마음 ranked 11th (0.4923)</i></p>
 
 ## Highlights
 
