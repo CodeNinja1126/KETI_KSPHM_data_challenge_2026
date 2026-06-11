@@ -7,6 +7,7 @@
 \usepackage{xeCJK}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{tabularx}
 \usepackage{enumitem}
 \usepackage{titlesec}
 \usepackage{xcolor}
@@ -46,16 +47,8 @@
 \begin{center}
   {\sffamily\bfseries\LARGE KSPHM-KIMM 기계 데이터 챌린지 2026}\\[5pt]
   {\sffamily\bfseries\Large 베어링 잔여수명(RUL) 예측 최종 리포트}\\[9pt]
-  Sujin Kim, KETI (한국전자기술연구원)\\[3pt]
+  김용빈, 최수진, 한현우 (KETI 한국전자기술연구원)\\[3pt]
   {\color{gray}2026년 6월}
-\end{center}
-
-\vspace{2pt}
-\begin{center}
-\colorbox{lightgray}{\parbox{0.92\textwidth}{\centering\vspace{6pt}
-  \textbf{최종 제출 방법} \quad 물리 기반 진동 피처 약 900개, HistGBM 총수명 분위수(q0.5) 모델, floor40 후처리\\[3pt]
-  \textbf{예비 제출 최고 LB} \quad 0.4596 (제출 4, HistGBM total-life q0.3)
-\vspace{6pt}}}
 \end{center}
 
 % ================= 1 =================
@@ -128,7 +121,7 @@ RUL을 직접 회귀하는 대신 총수명을 타깃으로 정식화했다.
 \begin{table}[h]
 \centering
 \small
-\begin{tabular}{p{2.9cm}p{6.3cm}p{4.6cm}}
+\begin{tabularx}{\textwidth}{p{3.4cm}Xp{5.2cm}}
 \toprule
 피처군 & 내용 & 의도 \\
 \midrule
@@ -138,7 +131,7 @@ Spectral kurtosis & 대역별 SK & 충격 성분이 집중되는 공진 대역 �
 Hilbert envelope order 분석 & BPFO, BPFI, BSF, Cage 차수와 하모닉, 사이드밴드의 peak와 SNR & 결함 종류별 특성 주파수의 변조 성분 \\
 MED 기반 충격성 & Minimum Entropy Deconvolution 후 충격 지표 & 전달 경로에 묻힌 결함 충격열 복원 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 여기에 cyclostationary 분석(CSC) 계열 피처를 별도로 개발했다. Antoni Fast Spectral Coherence, Spectral Kurtosis, kurtogram으로 결함 변조 신호를 추출하며, 채널 ablation 결과 ch2와 ch3 조합이 최적이었고 ch1은 노이즈로 오히려 성능을 떨어뜨렸다. 1.5$\sim$3.5 kHz envelope 대역이 주요 결함 공진 대역으로 확인되었다.
