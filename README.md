@@ -2,7 +2,6 @@
 
 [![Challenge](https://img.shields.io/badge/KSPHM--KIMM-Data%20Challenge%202026-blue)](https://www.ksphm.org)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-HistGBM-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org)
 
 Remaining-useful-life (RUL) prediction for six test bearings from raw vibration
 TDMS signals (60 s @ 25.6 kHz, 4 channels), trained on only four run-to-failure
