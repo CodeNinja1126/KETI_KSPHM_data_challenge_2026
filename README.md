@@ -125,7 +125,3 @@ KETI_KSPHM_data_challenge_2026/
   setup, method progression, all five leaderboard submissions with scores,
   final method, and conclusions (XeLaTeX + Noto CJK KR).
 
-## Contact
-
-Sujin Kim — KETI (Korea Electronics Technology Institute)
-GitHub: [@sujin-1013](https://github.com/sujin-1013)
