@@ -1,8 +1,8 @@
 {
   "config": {
-    "data_dir": "/home/agent05/KETI_KSPHM_data_challenge_2026/data/Train",
-    "features_dir": "/home/agent05/KETI_KSPHM_data_challenge_2026/data",
-    "outdir": "/home/agent05/KETI_KSPHM_data_challenge_2026/output/jupyter-notebook/runs/full_rpmall_ds16_k128s64_noaux_asymmetric_smooth_l1_overw3_lr4e4_noise05/fold_val4",
+    "data_dir": "/home/sujin/KETI_KSPHM_data_challenge_2026/data/Train",
+    "features_dir": "/home/sujin/KETI_KSPHM_data_challenge_2026/data",
+    "outdir": "/home/sujin/KETI_KSPHM_data_challenge_2026/experiments/runs/rul_torch/K1_noise05_fixed_epoch/fold_val4",
     "train_ids": [
       1,
       2,
@@ -32,8 +32,8 @@
     "pooling": "mean",
     "batch_size": 32,
     "max_epochs": 32,
-    "patience": 10,
-    "learning_rate": 0.0004,
+    "patience": 999,
+    "learning_rate": 0.0008,
     "weight_decay": 0.001,
     "device": "cuda",
     "aux_features": [],
@@ -52,22 +52,24 @@
   "target_std_train": 0.2913140654563904,
   "aux_mean_train": [],
   "aux_std_train": [],
-  "best_val_loss": 0.37187610681240374,
+  "best_val_loss": 0.38730318672381914,
+  "epochs_run": 32,
+  "best_epoch": 10,
   "segment_metrics": {
-    "challenge_score": 0.5317216011532305,
-    "row_mae_sec": 15477.029550981288,
-    "row_mape_pct": 95.56820955656453
+    "challenge_score": 0.5223189983340057,
+    "row_mae_sec": 16153.654024916537,
+    "row_mape_pct": 86.75039977308514
   },
   "file_metrics": {
-    "challenge_score": 0.5390187360074287,
-    "row_mae_sec": 15172.444706892265,
-    "row_mape_pct": 90.16854677686386
+    "challenge_score": 0.5307294397612873,
+    "row_mae_sec": 15366.287608707653,
+    "row_mape_pct": 73.88108797707345
   },
   "sequence_length_after_tokenizer": 249,
   "parameter_count": 153089,
   "plots": {
-    "training_curve": "/home/agent05/KETI_KSPHM_data_challenge_2026/output/jupyter-notebook/runs/full_rpmall_ds16_k128s64_noaux_asymmetric_smooth_l1_overw3_lr4e4_noise05/fold_val4/training_curve.png",
-    "segment_rul_curve": "/home/agent05/KETI_KSPHM_data_challenge_2026/output/jupyter-notebook/runs/full_rpmall_ds16_k128s64_noaux_asymmetric_smooth_l1_overw3_lr4e4_noise05/fold_val4/segment_rul_curve.png",
-    "file_rul_curve": "/home/agent05/KETI_KSPHM_data_challenge_2026/output/jupyter-notebook/runs/full_rpmall_ds16_k128s64_noaux_asymmetric_smooth_l1_overw3_lr4e4_noise05/fold_val4/file_rul_curve.png"
+    "training_curve": "/home/sujin/KETI_KSPHM_data_challenge_2026/experiments/runs/rul_torch/K1_noise05_fixed_epoch/fold_val4/training_curve.png",
+    "segment_rul_curve": "/home/sujin/KETI_KSPHM_data_challenge_2026/experiments/runs/rul_torch/K1_noise05_fixed_epoch/fold_val4/segment_rul_curve.png",
+    "file_rul_curve": "/home/sujin/KETI_KSPHM_data_challenge_2026/experiments/runs/rul_torch/K1_noise05_fixed_epoch/fold_val4/file_rul_curve.png"
   }
 }
