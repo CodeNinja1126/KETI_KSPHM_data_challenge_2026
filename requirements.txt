@@ -7,3 +7,10 @@ scikit-learn>=1.4,<2
 nptdms>=1.7,<2
 openpyxl>=3.1,<4
 pyarrow>=15,<25
+
+# Needed by main.py (modular deep-learning pipeline) and tests/
+matplotlib>=3.8,<4
+torch>=2.2
+
+# Optional: EDA 3-D waterfall plot only (modules/visualization/eda/plot_fft_3d_waterfall.py)
+plotly>=5
